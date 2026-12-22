@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>StateTree &amp; AI Inspector Pro — Documentation (v1.0.0)</title>
+<style>
+  :root { --bg:#0f172a; --panel:#1e293b; --border:#334155; --text:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --err:#ef4444; --warn:#f59e0b; --ok:#22c55e; }
+  html, body { height:auto; margin:0; padding:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; line-height:1.55; }
+  .wrap { max-width:1180px; margin:0 auto; padding:32px 24px 80px; }
+  header { border-bottom:1px solid var(--border); padding-bottom:20px; margin-bottom:28px; }
+  h1 { margin:0 0 6px; font-size:28px; color:#f8fafc; }
+  h2 { margin:32px 0 12px; font-size:20px; color:var(--accent); border-bottom:1px solid var(--border); padding-bottom:6px; }
+  .sub { color:var(--muted); font-size:14px; }
+  .nav { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+  .nav a { color:var(--accent); text-decoration:none; background:var(--panel); border:1px solid var(--border); padding:6px 12px; border-radius:8px; font-size:13px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; }
+  .card { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:16px; }
+  .card h3 { margin:0 0 6px; font-size:15px; color:#f8fafc; }
+  .card p { margin:0; font-size:13px; color:var(--muted); }
+  input { width:100%; box-sizing:border-box; background:var(--panel); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:10px 14px; font-size:14px; margin-bottom:14px; }
+  table { width:100%; border-collapse:collapse; background:var(--panel); border:1px solid var(--border); font-size:13px; }
+  th, td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--border); vertical-align:top; }
+  th { background:#172033; color:var(--muted); }
+  code, pre { font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:12px; }
+  pre { background:#0b1220; border:1px solid var(--border); border-radius:8px; padding:14px; overflow:auto; color:#bae6fd; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:600; text-transform:uppercase; }
+  .err { background:rgba(239,68,68,.2); color:#fca5a5; }
+  .warn { background:rgba(245,158,11,.2); color:#fcd34d; }
+  .info { background:rgba(56,189,248,.2); color:#7dd3fc; }
+  .fix { background:rgba(34,197,94,.2); color:#86efac; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>StateTree &amp; AI Inspector Pro — v1.0.0</h1>
+    <div class="sub">100% Editor-Only Commercial UE 5.4–5.9 Plugin | Zero Runtime Footprint | 18 Static Rules | 4 Atomic Undoable Auto-Fixes | Topology Exporter | Live PIE Thrash Timeline | Headless CI SARIF 2.1.0</div>
+    <div class="nav">
+      <a href="#overview">Overview</a>
+      <a href="#rules">18 Audit Rules</a>
+      <a href="#autofix">4 Atomic Auto-Fixes</a>
+      <a href="#topology">Topology &amp; DAG</a>
+      <a href="#pie">Live PIE Timeline</a>
+      <a href="#cli">Headless CI &amp; SARIF</a>
+    </div>
+  </header>
+
+  <section id="overview">
+    <h2>Architecture &amp; Key Capabilities</h2>
+    <div class="grid">
+      <div class="card"><h3>Zero Runtime Footprint</h3><p>All modules use Type=Editor and LoadingPhase=Default. Never ships in packaged game binaries.</p></div>
+      <div class="card"><h3>18 Static AI Audit Rules</h3><p>Detects dead states, zero-delay loops, broken bindings, schema drift, linked cycles, Blueprint sync loads, and naming drift.</p></div>
+      <div class="card"><h3>4 Atomic Undoable Auto-Fixes</h3><p>Single outer FScopedTransaction for batch fixes with SourceControl checkout and read-only safety guards.</p></div>
+      <div class="card"><h3>Live PIE Thrash Timeline</h3><p>Zero-intrusion PIE polling using TWeakObjectPtr with rapid ping-pong thrash alerts and NaN/Inf-safe exports.</p></div>
+    </div>
+  </section>
+
+  <section id="rules">
+    <h2>Static Audit Rules Catalog (STA-001 – STA-018)</h2>
+    <input id="ruleSearch" type="text" placeholder="Search rules by ID (e.g. STA-009), category, severity, or keyword..." oninput="filterRules()" />
+    <table id="rulesTable">
+      <thead><tr><th>Rule ID</th><th>Severity</th><th>Category</th><th>Title &amp; Description</th><th>Auto-Fix</th></tr></thead>
+      <tbody>
+        <tr><td><code>STA-001</code></td><td><span class="badge warn">Warning</span></td><td>Structure</td><td><strong>Unreachable / Dead State</strong> — Enabled state or subtree unreachable from root entry, linked subtrees, or transitions.</td><td><span class="badge fix">DisableUnreachableState</span></td></tr>
+        <tr><td><code>STA-002</code></td><td><span class="badge err">Error</span></td><td>Transitions</td><td><strong>Zero-Delay Potential Infinite Transition Loop</strong> — Unconditional zero-delay self-transition or state cycle.</td><td><span class="badge fix">ApplyTransitionLoopDelayGuard</span></td></tr>
+        <tr><td><code>STA-003</code></td><td><span class="badge err">Error</span></td><td>Bindings</td><td><strong>Broken / Unresolved Property Binding Path</strong> — Source or target StructID or property path segments fail resolution.</td><td><span class="badge fix">PruneBrokenBindingsAndLinks</span></td></tr>
+        <tr><td><code>STA-004</code></td><td><span class="badge err">Error</span></td><td>Schema</td><td><strong>Missing or Invalid StateTree Schema / Context Drift</strong> — Null schema, null ContextActorClass, or compiled schema mismatch.</td><td>Manual</td></tr>
+        <tr><td><code>STA-005</code></td><td><span class="badge warn">Warning</span></td><td>Structure</td><td><strong>Empty Leaf State</strong> — Enabled leaf State/Group with no tasks, no children, and no transitions.</td><td>Manual</td></tr>
+        <tr><td><code>STA-006</code></td><td><span class="badge warn">Warning</span></td><td>Performance</td><td><strong>Heavy / Unthrottled Per-Tick Evaluator or Global Task Risk</strong> — Global task ticking every frame without event-only throttling or Blueprint evaluator ReceiveTick.</td><td>Manual</td></tr>
+        <tr><td><code>STA-007</code></td><td><span class="badge warn">Warning</span></td><td>Transitions</td><td><strong>Missing OnStateCompleted Transition on Task State</strong> — Leaf state running completion-tracked tasks with no completion transition on self or ancestor.</td><td>Manual</td></tr>
+        <tr><td><code>STA-008</code></td><td><span class="badge warn">Warning</span></td><td>Structure</td><td><strong>Excessive State Hierarchy Nesting Depth</strong> — Nesting depth exceeds threshold (Default: 5, Strict: 4).</td><td>Manual</td></tr>
+        <tr><td><code>STA-009</code></td><td><span class="badge err">Error</span></td><td>References</td><td><strong>Cyclic Linked-StateTree Asset Reference Graph</strong> — Circular LinkedAsset graph detected via iterative 3-color DFS (zero recursion stack overflow).</td><td>Manual</td></tr>
+        <tr><td><code>STA-010</code></td><td><span class="badge err">Error</span></td><td>References</td><td><strong>Null / Broken LinkedAsset or LinkedSubtree Reference</strong> — LinkedAsset state with null asset or Linked state with missing subtree ID.</td><td><span class="badge fix">PruneBrokenBindingsAndLinks</span></td></tr>
+        <tr><td><code>STA-011</code></td><td><span class="badge warn">Warning</span></td><td>GameplayTags</td><td><strong>Invalid or Empty GameplayTag Condition / Event Tag</strong> — Empty tag on OnEvent transition, required enter event, or unbound GameplayTag condition.</td><td>Manual</td></tr>
+        <tr><td><code>STA-012</code></td><td><span class="badge err">Error</span></td><td>Blueprints</td><td><strong>StateTreeComponent Blueprint Missing Assigned StateTree Asset</strong> — Actor/Controller Blueprint UStateTreeComponent has unassigned StateTreeRef.</td><td>Manual</td></tr>
+        <tr><td><code>STA-013</code></td><td><span class="badge err">Error</span></td><td>Blueprints</td><td><strong>Deprecated or Uncompiled Blueprint StateTree Node</strong> — Compile errors, dirty state, deprecated class, or deprecated ReceiveEnterState/ReceiveTick events.</td><td>Manual</td></tr>
+        <tr><td><code>STA-014</code></td><td><span class="badge warn">Warning</span></td><td>Performance</td><td><strong>Blueprint Task Empty Tick / EnterState Graph Overhead</strong> — Unconnected Tick/EnterState event stubs causing unnecessary Blueprint VM invocations.</td><td>Manual</td></tr>
+        <tr><td><code>STA-015</code></td><td><span class="badge warn">Warning</span></td><td>Transitions</td><td><strong>Sibling Transition Priority Shadowing</strong> — Earlier unconditional transition with priority &gt;= later sibling on the same trigger.</td><td><span class="badge fix">DisableShadowedTransition</span></td></tr>
+        <tr><td><code>STA-016</code></td><td><span class="badge info">Info</span></td><td>Bindings</td><td><strong>Unused StateTree Root Parameter / Dead Binding Source</strong> — Root parameter declared in PropertyBag but never referenced by any binding.</td><td>Manual</td></tr>
+        <tr><td><code>STA-017</code></td><td><span class="badge warn">Warning</span></td><td>Performance</td><td><strong>Synchronous Asset Loading Risk / Hard-Ref Anti-Pattern</strong> — LoadAsset_Blocking calls or hard UObject references to heavy assets in StateTree BP nodes.</td><td>Manual</td></tr>
+        <tr><td><code>STA-018</code></td><td><span class="badge info">Info</span></td><td>Conventions</td><td><strong>Naming Convention Drift</strong> — Missing ST_ (StateTree), STT_ (Task), STC_ (Condition), or STE_ (Evaluator) asset prefixes.</td><td>Manual</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="autofix">
+    <h2>4 Atomic Undoable Auto-Fixes</h2>
+    <ul>
+      <li><strong>DisableUnreachableState (STA-001):</strong> Safely sets <code>State-&gt;bEnabled = false</code> without deleting designer work. Fully reversible with Ctrl+Z.</li>
+      <li><strong>DisableShadowedTransition (STA-015):</strong> Sets <code>Transition.bTransitionEnabled = false</code> on unreachable shadowed sibling transitions.</li>
+      <li><strong>ApplyTransitionLoopDelayGuard (STA-002):</strong> Enables <code>bDelayTransition = true</code> with a safe <code>0.25s</code> guard duration to prevent infinite zero-delay loops.</li>
+      <li><strong>PruneBrokenBindingsAndLinks (STA-003, STA-010):</strong> Removes unresolvable bindings from <code>EditorBindings</code> or disables broken linked states and clears invalid link metadata.</li>
+    </ul>
+    <p>Batch Auto-Fix wraps all edits in a <strong>single outer <code>FScopedTransaction</code></strong> (non-nested) and checks Source Control checkout &amp; read-only status before modifying packages.</p>
+  </section>
+
+  <section id="topology">
+    <h2>Topology &amp; Dependency Exporter</h2>
+    <p>Open <strong>Tools -&gt; StateTree &amp; AI Inspector Pro -&gt; Topology &amp; Dependencies</strong> or pass <code>-Format=Topology</code> in CI to export an interactive offline HTML SVG DAG and structured JSON report with cycle highlights and searchable state hierarchies.</p>
+  </section>
+
+  <section id="pie">
+    <h2>Zero-Intrusion Live PIE Timeline</h2>
+    <p>Hooks editor PIE lifecycle (<code>PostPIEStarted</code> / <code>PrePIEEnded</code>) using <code>TWeakObjectPtr</code> to track active <code>UStateTreeComponent</code> state transitions and detect rapid ping-pong state thrashing without requiring any runtime plugin module.</p>
+  </section>
+
+  <section id="cli">
+    <h2>Headless CI Commandlet &amp; GitHub Code Scanning SARIF 2.1.0</h2>
+    <pre>UnrealEditor-Cmd.exe MyProject.uproject -run=StateTreeAudit ^
+  -Path=/Game/AI ^
+  -Profile=CI ^
+  -Format=HTML,JSON,SARIF,Topology ^
+  -Out=Saved/StateTreeAudit ^
+  -FailOn=Error</pre>
+    <ul>
+      <li><strong>Exit Code 0:</strong> Audit passed (or <code>-FailOn=None</code>).</li>
+      <li><strong>Exit Code 1:</strong> Issue threshold breached (<code>-FailOn=Error</code> or <code>-FailOn=Warning</code>).</li>
+      <li><strong>Exit Code 2:</strong> Invalid CLI arguments or file write failure.</li>
+      <li><strong>SARIF 2.1.0:</strong> Produces relative <code>Content/...</code> URIs safe for multi-dot filenames for direct upload to GitHub Code Scanning.</li>
+    </ul>
+  </section>
+</div>
+<script>
+function filterRules(){
+  var q = document.getElementById('ruleSearch').value.toLowerCase();
+  var rows = document.querySelectorAll('#rulesTable tbody tr');
+  for (var i=0;i<rows.length;i++){
+    rows[i].style.display = (!q || rows[i].textContent.toLowerCase().indexOf(q) !== -1) ? '' : 'none';
+  }
+}
+</script>
+</body>
+</html>
